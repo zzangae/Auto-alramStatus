@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Step 3 - 한국어 번역 확인</title>
+<style>
+  body { font-family: Arial, sans-serif; padding: 20px; }
+  pre { white-space: pre-wrap; background: #f5f5f5; padding: 14px; border-radius: 6px; }
+  button { padding: 8px 16px; font-size: 14px; cursor: pointer; margin-top: 10px; }
+  .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 4px; margin-bottom: 10px; }
+  .badge.ok   { background: #d4edda; color: #155724; }
+  .badge.fall { background: #fff3cd; color: #856404; }
+</style>
+</head>
+<body>
+
+<h2>3단계: 한국어 번역 확인</h2>
+
+<div id="badge"></div>
+<pre id="output"></pre>
+<button onclick="next()">다음</button>
+
+<script>
+const koTitle     = localStorage.getItem("koTitle") || "";
+const koDesc      = localStorage.getItem("koDesc")  || "";
+const translateOk = localStorage.getItem("translateOk");
+
+const badgeEl = document.getElementById("badge");
+if (translateOk === "false") {
+  badgeEl.innerHTML = '<span class="badge fall">⚠ 번역 실패 — 영문 원문 표시</span>';
+} else {
+  badgeEl.innerHTML = '<span class="badge ok">✔ 번역 완료</span>';
+}
+
+document.getElementById("output").textContent =
+`[제목]
+${koTitle}
+
+[내용]
+${koDesc}`;
+
+function next() {
+  location.href = "page4.html";
+}
+</script>
+
+</body>
+</html>

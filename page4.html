@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Step 4 - 알림 공유 포맷</title>
+<style>
+  body { font-family: Arial, sans-serif; padding: 20px; }
+  textarea {
+    width: 90%;
+    height: 420px;
+    font-size: 14px;
+    white-space: pre-wrap;
+    padding: 10px;
+  }
+  button {
+    padding: 8px 16px;
+    margin-top: 10px;
+    margin-right: 8px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  label { font-weight: bold; margin-right: 8px; }
+  select { padding: 6px; font-size: 14px; margin-bottom: 14px; }
+  .copied { color: #069; font-size: 13px; margin-left: 8px; display: none; }
+</style>
+</head>
+<body>
+
+<h2>4단계: 장애 공유 / 알림 포맷</h2>
+
+<div>
+  <label for="severity">심각도:</label>
+  <select id="severity" onchange="render()">
+    <option value="Critical">Critical</option>
+    <option value="High">High</option>
+    <option value="Medium" selected>Medium</option>
+    <option value="Low">Low</option>
+    <option value="Informational">Informational</option>
+  </select>
+</div>
+
+<textarea id="result" readonly></textarea>
+
+<br>
+<button onclick="copyText()">📋 복사</button><span id="copiedMsg" class="copied">복사됨!</span>
+<button onclick="refreshNext()">🔄 다음 항목 처리</button>
+
+<script>
+const source  = localStorage.getItem("rssSource")      || "-";
+const title   = localStorage.getItem("koTitle")         || "";
+const desc    = localStorage.getItem("koDesc")          || "";
+const link    = localStorage.getItem("enLink")          || "";
+const pubDate = localStorage.getItem("currentPubDate")  || "";
+
+function render() {
+  const severity = document.getElementById("severity").value;
+
+  const template = `Azure 알람 발생했습니다. 담당 파트에서 확인 부탁드립니다.
+
+[일반 세부 정보]
+심각도 : ${severity}
+발생한 시간 : ${pubDate}
+영향을 받는 리소스 : 확인중
+모니터 서비스 : ${source}
+리소스 공급자 이름(Resource provider name) : -
+제목 : ${title}
+
+<상세정보>
+${desc}
+
+<설명글>
+원문 링크 : ${link}
+
+대상 리소스 유형 :
+Signal type (Metric/Log/Activity Log) :
+경고 규칙 :`;
+
+  document.getElementById("result").value = template;
+}
+
+render();
+
+function copyText() {
+  const ta = document.getElementById("result");
+  ta.select();
+  document.execCommand("copy");
+  const msg = document.getElementById("copiedMsg");
+  msg.style.display = "inline";
+  setTimeout(() => { msg.style.display = "none"; }, 1500);
+}
+
+function refreshNext() {
+  localStorage.setItem("lastProcessedTime", localStorage.getItem("currentPubDate"));
+  location.href = "page1.html";
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Step 2 - 영문 원문 확인 & 번역</title>
+<style>
+  body { font-family: Arial, sans-serif; padding: 20px; }
+  pre { white-space: pre-wrap; background: #f5f5f5; padding: 14px; border-radius: 6px; }
+  button { padding: 8px 16px; font-size: 14px; cursor: pointer; margin-top: 10px; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .status { margin-top: 12px; font-size: 13px; }
+  .ok   { color: #069; }
+  .warn { color: #c60; }
+  .err  { color: #c00; }
+</style>
+</head>
+<body>
+
+<h2>2단계: 영문 원문 확인 & 번역</h2>
+
+<pre id="output">로딩 중...</pre>
+<div id="status" class="status"></div>
+<button id="btnNext" onclick="next()" disabled>번역 완료 대기 중…</button>
+
+<script>
+const title = localStorage.getItem("enTitle") || "";
+const desc  = localStorage.getItem("enDesc")  || "";
+const source = localStorage.getItem("rssSource") || "";
+
+document.getElementById("output").textContent =
+`[출처] ${source}
+
+[제목]
+${title}
+
+[내용]
+${desc}`;
+
+const statusEl = document.getElementById("status");
+const btn      = document.getElementById("btnNext");
+
+function setStatus(msg, cls) {
+  statusEl.textContent = msg;
+  statusEl.className = "status " + cls;
+}
+
+async function translate(text) {
+  const res = await fetch("https://libretranslate.de/translate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ q: text, source: "en", target: "ko", format: "text" })
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = await res.json();
+  if (json.error) throw new Error(json.error);
+  return json.translatedText;
+}
+
+(async () => {
+  setStatus("번역 중...", "ok");
+
+  try {
+    const [koTitle, koDesc] = await Promise.all([
+      translate(title),
+      translate(desc)
+    ]);
+    localStorage.setItem("koTitle", koTitle);
+    localStorage.setItem("koDesc",  koDesc);
+    localStorage.setItem("translateOk", "true");
+    setStatus("✔ 번역 완료", "ok");
+  } catch (e) {
+    localStorage.setItem("koTitle", title);
+    localStorage.setItem("koDesc",  desc);
+    localStorage.setItem("translateOk", "false");
+    setStatus(`⚠ 번역 실패 (${e.message}) — 영문 원문으로 대체됩니다.`, "warn");
+  }
+
+  btn.disabled = false;
+  btn.textContent = "다음";
+})();
+
+function next() {
+  location.href = "page3.html";
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Step 1 - RSS 통합 수집</title>
+<style>
+  body { font-family: Arial, sans-serif; padding: 20px; }
+  .source-list { margin: 10px 0 20px; }
+  .source-list li { margin: 4px 0; }
+  button { padding: 8px 16px; font-size: 14px; cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  #log { margin-top: 16px; white-space: pre-wrap; color: #333; }
+  .error { color: #c00; }
+  .info { color: #069; }
+</style>
+</head>
+<body>
+
+<h2>1단계: 상태 RSS 자동 수집</h2>
+
+<ul class="source-list">
+  <li>Azure Status</li>
+  <li>Azure DevOps Status</li>
+  <li>OCI Status</li>
+</ul>
+
+<button id="btnNext" onclick="collect()">수집 시작</button>
+<pre id="log"></pre>
+
+<script>
+const RSS_LIST = [
+  { name: "Azure Status",  url: "https://azure.status.microsoft/en-us/status/feed/" },
+  { name: "Azure DevOps",  url: "https://status.dev.azure.com/_rss" },
+  { name: "OCI Status",    url: "https://ocistatus.oraclecloud.com/api/v2/incident-summary.rss" }
+];
+
+const log = document.getElementById("log");
+const btn = document.getElementById("btnNext");
+
+const lastTime = localStorage.getItem("lastProcessedTime")
+  ? new Date(localStorage.getItem("lastProcessedTime"))
+  : new Date(0);
+
+function stripHTML(html) {
+  const doc = new DOMParser().parseFromString(html || "", "text/html");
+  return doc.body.textContent.trim();
+}
+
+function appendLog(msg, cls) {
+  const span = document.createElement("span");
+  span.className = cls || "";
+  span.textContent = msg + "\n";
+  log.appendChild(span);
+}
+
+async function fetchRSS(rss) {
+  const api = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rss.url)}`;
+
+  try {
+    const res = await fetch(api);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    if (data.status !== "ok") throw new Error(data.message || "RSS 파싱 실패");
+
+    const items = (data.items || [])
+      .map(item => ({
+        source:      rss.name,
+        title:       stripHTML(item.title),
+        description: stripHTML(item.description),
+        link:        item.link,
+        pubDate:     new Date(item.pubDate)
+      }))
+      .filter(item => item.pubDate > lastTime);
+
+    appendLog(`✔ ${rss.name}: ${items.length}건 신규`, "info");
+    return items;
+  } catch (e) {
+    appendLog(`✖ ${rss.name} 수집 실패 — ${e.message}`, "error");
+    return [];
+  }
+}
+
+async function collect() {
+  btn.disabled = true;
+  btn.textContent = "수집 중...";
+  log.textContent = "";
+
+  let allItems = [];
+
+  for (const rss of RSS_LIST) {
+    const items = await fetchRSS(rss);
+    allItems = allItems.concat(items);
+  }
+
+  if (allItems.length === 0) {
+    appendLog("\n새로운 RSS 항목이 없습니다.", "info");
+    btn.disabled = false;
+    btn.textContent = "수집 시작";
+    return;
+  }
+
+  allItems.sort((a, b) => a.pubDate - b.pubDate);
+  const target = allItems[0];
+
+  appendLog(`\n▶ 처리 대상: [${target.source}] ${target.title}`, "info");
+
+  localStorage.setItem("rssSource",      target.source);
+  localStorage.setItem("enTitle",        target.title);
+  localStorage.setItem("enDesc",         target.description);
+  localStorage.setItem("enLink",         target.link);
+  localStorage.setItem("currentPubDate", target.pubDate.toISOString());
+
+  setTimeout(() => { location.href = "page2.html"; }, 600);
+}
+</script>
+
+</body>
+</html>
